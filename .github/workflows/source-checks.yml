@@ -16,6 +16,12 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      # The deploy workflow's own shell, run against a throwaway folder with a stand-in ssh.
+      - name: Deploy keeps server runtime state
+        run: python3 scripts/ci/deploy_keeps_writable_test.py
+      - name: Web unit tests
+        working-directory: web
+        run: npm test
       - name: Validate workflows, dependency manifests, and changed source
         shell: bash
         run: |

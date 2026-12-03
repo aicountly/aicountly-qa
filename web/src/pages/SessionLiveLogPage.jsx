@@ -1,11 +1,12 @@
 import { useParams, useSearchParams } from 'react-router-dom'
 import SessionLiveLog from '../components/SessionLiveLog.jsx'
+import { safeReturnPath } from '../lib/safeReturnPath.js'
 
 export default function SessionLiveLogPage() {
   const { sessionId } = useParams()
   const [params] = useSearchParams()
   const name = params.get('name') || ''
-  const backTo = params.get('from') || ''
+  const backTo = safeReturnPath(params.get('from'))
   const backLabel = params.get('fromLabel') || 'Back'
 
   const id = Number(sessionId)
