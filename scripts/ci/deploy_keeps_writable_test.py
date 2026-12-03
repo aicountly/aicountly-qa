@@ -58,7 +58,7 @@ def state(base, only=None):
 before = state(api / "writable"), state(worker / ".runtime")
 kept = {n: (root / n).stat() for n in KEPT}
 env = {**os.environ, "PATH": f"{fake}:{os.environ['PATH']}", "PROD_REMOTE_ROOT": str(root), "PROD_SSH_USER": "u", "PROD_SSH_HOST": "h",
-       "PROD_SSH_PORT": "22", "SSH_OPTS": WF["env"]["SSH_OPTS"], "QA_WORKER_PM2_NAME": "w"}
+       "PROD_SSH_PORT": "22", "SSH_OPTS": WF["env"]["SSH_OPTS"]}
 for turn in (1, 2):
     for name in ORDER:
         script = STEPS[name].replace("/home/qaaicountly/aicountly-qa-worker", str(worker))
