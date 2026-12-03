@@ -12,7 +12,8 @@ on:
 
 concurrency:
   group: cpanel-deploy
-  cancel-in-progress: true
+  # Never stop a deploy half-way; a second one waits.
+  cancel-in-progress: false
 
 env:
   PROD_SSH_HOST: ${{ secrets.PROD_SSH_HOST }}
@@ -189,7 +190,8 @@ jobs:
               \"${REPORTS_ROOT}\" && \
              echo \"Remote paths OK: api writable + worker=${WORKER_ROOT} + reports=${REPORTS_ROOT}\""
 
-      # server-php/ → PROD_REMOTE_ROOT/api/ via rsync over SSH
+      # server-php/ → PROD_REMOTE_ROOT/api/ via rsync over SSH. api/writable (uploads, sessions, logs, seed
+      # marker, anything nested) and api/.env* are runtime state: never sent, changed or deleted.
       - name: Rsync server-php to public_html/api
         run: |
           REMOTE_ROOT="${PROD_REMOTE_ROOT%/}"
@@ -198,13 +200,8 @@ jobs:
 
           rsync -avz --delete \
             --exclude='.env' \
-            --exclude='.env.example' \
-            --exclude='writable/.qa_seed_complete' \
-            --exclude='writable/cache/*' \
-            --exclude='writable/logs/*' \
-            --exclude='writable/session/*' \
-            --exclude='writable/uploads/*' \
-            --exclude='writable/debugbar/*' \
+            --exclude='.env.*' \
+            --exclude='/writable' \
             --exclude='node_modules' \
             --exclude='tests' \
             --exclude='build' \
@@ -326,7 +323,7 @@ jobs:
           "${SSH_CMD[@]}" "touch \"${MARKER}\" && chmod 644 \"${MARKER}\""
           echo "Seeders complete. Marker created — future deploys will skip seeding."
 
-      # web/dist/ → PROD_REMOTE_ROOT/ via rsync (preserve api/ and php.ini)
+      # web/dist/ → PROD_REMOTE_ROOT/ via rsync (preserve api/, PHP settings and .well-known)
       - name: Rsync web/dist to public_html
         run: |
           REMOTE_ROOT="${PROD_REMOTE_ROOT%/}"
@@ -334,12 +331,14 @@ jobs:
           DEST="${PROD_SSH_USER}@${PROD_SSH_HOST}:${REMOTE_ROOT}/"
 
           rsync -avz --delete \
-            --exclude='api' \
-            --exclude='php.ini' \
+            --exclude='/api' \
+            --exclude='/php.ini' \
+            --exclude='/.user.ini' \
+            --exclude='/.well-known' \
             -e "$RSYNC_RSH" \
             web/dist/ "$DEST"
 
-          echo "Rsynced web/dist → ${REMOTE_ROOT} (api/ and php.ini preserved)"
+          echo "Rsynced web/dist → ${REMOTE_ROOT} (api/, PHP settings and .well-known preserved)"
 
       # worker/ → ~/aicountly-qa-worker (NOT worker.apis.aicountly.com, NOT inside public_html)
       - name: Rsync dedicated QA worker
@@ -351,6 +350,7 @@ jobs:
 
           rsync -avz --delete \
             --exclude='.env' \
+            --filter='P /.*' \
             --exclude='node_modules' \
             --exclude='playwright-report' \
             --exclude='test-results' \
@@ -434,11 +434,10 @@ jobs:
           ssh -i ~/.ssh/deploy_key -p "${PROD_SSH_PORT}" ${SSH_OPTS} \
             "${PROD_SSH_USER}@${PROD_SSH_HOST}" \
             "find \"${REMOTE_ROOT}\" -maxdepth 1 -type f -exec chmod 644 {} \; && \
-             find \"${REMOTE_ROOT}/api\" -type d -exec chmod 755 {} \; && \
-             find \"${REMOTE_ROOT}/api\" -type f -exec chmod 644 {} \; && \
-             chmod 600 \"${REMOTE_ROOT}/api/.env\" 2>/dev/null || true && \
-             chmod -R 775 \"${REMOTE_ROOT}/api/writable\" 2>/dev/null || true && \
-             chmod 600 \"${WORKER_ROOT}/.env\" 2>/dev/null || true && \
+             find \"${REMOTE_ROOT}/api\" -path \"${REMOTE_ROOT}/api/writable\" -prune -o -type d -exec chmod 755 {} \; && \
+             find \"${REMOTE_ROOT}/api\" -path \"${REMOTE_ROOT}/api/writable\" -prune -o -type f ! -name '.env*' -exec chmod 644 {} \; && \
+             chmod 600 \"${REMOTE_ROOT}/api/.env\" && \
+             if [ -f \"${WORKER_ROOT}/.env\" ]; then chmod 600 \"${WORKER_ROOT}/.env\"; fi && \
              echo 'Permissions fixed' && \
              echo 'Deploy complete: web → public_html, api → public_html/api, worker → ${WORKER_ROOT} (PM2 ${QA_WORKER_PM2_NAME})'"
 
