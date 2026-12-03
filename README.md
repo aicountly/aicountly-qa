@@ -133,7 +133,7 @@ Production (QA cPanel): `~/aicountly-qa-worker`, PM2 name **`aicountly-qa-worker
 - `.github/workflows/deploy-prod-cpanel.yml` (manual) ships:
   - `web/dist` → `public_html/`
   - `server-php/` → `public_html/api/`
-  - `worker/` → `~/aicountly-qa-worker` + PM2 restart `aicountly-qa-worker`
+  - `worker/` → `~/aicountly-qa-worker` (an administrator then restarts the worker's system service)
 - Worker auth is unchanged: `X-Worker-Token` / `QA_WORKER_TOKEN` against the QA API.
 
 See [docs/QA-PORTAL-README.md](docs/QA-PORTAL-README.md) and [docs/QA-WORKER.md](docs/QA-WORKER.md) for setup, runtime contracts, and WHM one-time commands, and [docs/QA-BRAIN.md](docs/QA-BRAIN.md) for the AI Brain architecture.

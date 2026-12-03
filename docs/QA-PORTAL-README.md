@@ -357,6 +357,6 @@ Other Books templates ship as JSON only; running them requires no additional cod
 - `.github/workflows/deploy-prod-cpanel.yml` (manual) deploys:
   - `web/dist` → `public_html/`
   - `server-php/` → `public_html/api/`
-  - `worker/` → `~/aicountly-qa-worker` and restarts PM2 **`aicountly-qa-worker`**
+  - `worker/` → `~/aicountly-qa-worker` (an administrator then restarts the worker's system service)
 
 Worker `.env` is never written by GitHub Actions (create once on the server). Details: [QA-WORKER.md](./QA-WORKER.md).

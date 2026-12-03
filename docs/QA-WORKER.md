@@ -27,7 +27,9 @@ Relative to `PROD_REMOTE_ROOT` (e.g. `/home/qaaicountly/public_html`):
 
 Optional GitHub secret `PROD_WORKER_ROOT` overrides the worker directory. Default is `$HOME/aicountly-qa-worker`.
 
-Deploy is part of [`.github/workflows/deploy-prod-cpanel.yml`](../.github/workflows/deploy-prod-cpanel.yml): build TypeScript → rsync → `npm ci --omit=dev` → `playwright install chromium` → `pm2 restart aicountly-qa-worker`.
+Deploy is part of [`.github/workflows/deploy-prod-cpanel.yml`](../.github/workflows/deploy-prod-cpanel.yml): build TypeScript → rsync → `npm ci --omit=dev` → `playwright install chromium` → a reminder to restart the worker's system service. The deploy login cannot restart it; an administrator does, when no QA run is active.
+
+The PM2 steps below are for a host without that service. Where the service exists, do not also start PM2: that would run a second worker.
 
 ## One-time WHM / terminal setup (copy-paste)
 
